@@ -16,6 +16,7 @@ os.environ.pop("RAILWAY_ENVIRONMENT", None)
 os.environ.pop("RENDER_EXTERNAL_HOSTNAME", None)
 os.environ.pop("EMAIL_HOST", None)
 os.environ.pop("RESEND_API_KEY", None)
+os.environ.pop("DEFAULT_FROM_EMAIL", None)
 
 from .settings import *  # noqa: E402,F403
 

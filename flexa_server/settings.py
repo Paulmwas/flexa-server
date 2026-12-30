@@ -137,7 +137,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---------- Email ----------
-DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_FROM_EMAIL", "Flexa <no-reply@localhost>")
+# DEFAULT_FROM_EMAIL is the name JaliMind uses; DJANGO_FROM_EMAIL also works.
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL") or os.environ.get("DJANGO_FROM_EMAIL") or "Flexa <no-reply@localhost>"
+EMAIL_TIMEOUT = 10
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 if RESEND_API_KEY:
     # Railway (below Pro) blocks SMTP, so email goes over Resend's HTTPS API.
