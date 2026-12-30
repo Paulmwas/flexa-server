@@ -353,3 +353,16 @@ def test_health_check_answers_any_host_over_plain_http(settings):
     r = Client().get("/api/ping", HTTP_HOST="10.0.0.7:10000")
     assert r.status_code == 200 and r.json() == {"ok": True}
     assert Client().get("/delete-account/", HTTP_HOST="10.0.0.7:10000").status_code == 400  # other pages still check the host
+
+
+@pytest.mark.django_db
+def test_default_render_entry_point_serves_the_app(monkeypatch):
+    import importlib
+    import sys
+
+    monkeypatch.setenv("RUN_MIGRATIONS_ON_START", "0")
+    sys.modules.pop("app", None)
+    entry = importlib.import_module("app")
+    from flexa_server.wsgi import application
+
+    assert entry.app is application
