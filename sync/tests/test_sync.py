@@ -345,3 +345,11 @@ def test_resend_backend_raises_when_sending_fails(settings, monkeypatch):
     with pytest.raises(RuntimeError):
         ResendEmailBackend().send_messages([EmailMessage("s", "b", "a@example.com", ["b@example.com"])])
     assert ResendEmailBackend(fail_silently=True).send_messages([EmailMessage("s", "b", "a@example.com", ["b@example.com"])]) == 0
+
+
+@pytest.mark.django_db
+def test_health_check_answers_any_host_over_plain_http(settings):
+    settings.SECURE_SSL_REDIRECT = True
+    r = Client().get("/api/ping", HTTP_HOST="10.0.0.7:10000")
+    assert r.status_code == 200 and r.json() == {"ok": True}
+    assert Client().get("/delete-account/", HTTP_HOST="10.0.0.7:10000").status_code == 400  # other pages still check the host

@@ -53,75 +53,72 @@ because phone clocks can be wrong.
 `python manage.py purge_unconfirmed` deletes accounts whose sign-in code was never entered,
 older than a day. Run it daily from the host's scheduler.
 
-## Deploying on Railway
+## Deploying on Render (free plan)
 
-Railway's config file (`railway.toml`/`railway.json`) is deprecated and only read until
-1 Jan 2027, so these settings are entered once in the Railway dashboard instead.
-The server reads Railway's own variables (`DATABASE_URL`, `PORT`, `RAILWAY_PUBLIC_DOMAIN`) by itself.
+Same pattern as JaliMind's backend: GitHub repo, `build.sh`, database on Neon, settings in the
+Render dashboard. Render Free facts (checked 30 Dec 2026): 512 MB RAM, sleeps after 15 idle
+minutes and takes about a minute to wake, 750 free hours a month, **SMTP blocked**,
+**no pre-deploy step**, and free Render Postgres is deleted after 30 days (so use Neon).
 
-### 1. Email first (Resend)
+### 1. Database on Neon
 
-Railway blocks SMTP below its Pro plan, so sign-in codes go through [Resend](https://resend.com)'s
-HTTPS API (Railway's recommendation). Make a Resend account, verify a domain you own, and create
-an API key. Without a verified domain Resend only delivers to your own address, which is enough for testing.
+neon.tech > New project `flexa` > Connect > copy the connection string
+(`postgresql://...neon.tech/neondb?sslmode=require`).
 
-### 2. Project and database
+### 2. Email on Resend
 
-1. On railway.com: **New project → Database → PostgreSQL.**
-2. In the same project: **New → Empty service**, name it `flexa-api`.
+Render Free blocks SMTP, so sign-in codes go through Resend's HTTPS API. resend.com >
+API Keys > create one (`re_...`). To test, send from `onboarding@resend.dev` (Resend then only
+delivers to your own sign-up email); for everyone, verify a domain under Domains.
 
-### 3. Send the code
+### 3. Create the service
 
-Either connect this GitHub repo, `Paulmwas/flexa-server` (**Settings → Source**; no root
-directory needed, the repo is the server), so every push redeploys, or upload from this folder with the CLI:
-
-```bash
-cd server
-npx @railway/cli@latest login
-npx @railway/cli@latest link            # pick the project
-npx @railway/cli@latest up --service flexa-api
-```
-
-Railway builds it with Railpack: `requirements.txt` makes it a Python app, `.python-version` pins 3.12.
-
-### 4. Variables on `flexa-api` (**Variables** tab)
-
-| Name | Value |
-|---|---|
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (a reference to the database service) |
-| `DJANGO_SECRET_KEY` | 50 random characters: `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
-| `RESEND_API_KEY` | from Resend |
-| `DJANGO_FROM_EMAIL` | `Flexa <no-reply@your-verified-domain>` |
-
-`DJANGO_DEBUG` stays unset (off). Allowed hosts and HTTPS origins are filled from Railway's domain.
-
-### 5. Settings on `flexa-api` (**Settings** tab)
+Either **New > Blueprint** and pick `Paulmwas/flexa-server` (it reads `render.yaml` and asks for
+the secret values), or **New > Web Service** with:
 
 | Setting | Value |
 |---|---|
-| Custom start command | `gunicorn flexa_server.wsgi --workers 2 --access-logfile -` |
-| Pre-deploy command | `python manage.py migrate` |
-| Healthcheck path | `/api/ping` |
-| Networking | **Generate domain** (gives `something.up.railway.app`, HTTPS) |
+| Repository / Branch | `Paulmwas/flexa-server` / `main` |
+| Root Directory | leave blank (the repo is the server) |
+| Runtime | Python 3 (`.python-version` pins 3.12) |
+| Build Command | `./build.sh` (installs packages, runs migrations) |
+| Start Command | `gunicorn flexa_server.wsgi --workers 2` |
+| Instance type | Free |
+| Health Check Path (Advanced) | `/api/ping` |
 
-gunicorn listens on Railway's `$PORT` by itself.
+### 4. Environment variables
 
-### 6. Daily clean-up (optional)
+| Key | Value |
+|---|---|
+| `DATABASE_URL` | the Neon string |
+| `DJANGO_SECRET_KEY` | `python -c "import secrets; print(secrets.token_urlsafe(50))"` (the Blueprint makes one) |
+| `RESEND_API_KEY` | `re_...` |
+| `DJANGO_FROM_EMAIL` | `Flexa <onboarding@resend.dev>` for testing |
 
-**New → Empty service** `flexa-cleanup`, same code and the same `DATABASE_URL` and
-`DJANGO_SECRET_KEY` variables. Start command `python manage.py purge_unconfirmed`,
-**Cron schedule** `0 3 * * *` (UTC, once a day).
+Leave `DJANGO_DEBUG` and allowed hosts unset: the server trusts Render's `RENDER_EXTERNAL_HOSTNAME` itself.
 
-### 7. Check it
+### 5. Check it
 
-- `https://<your-domain>/api/ping` shows `{"ok": true}`.
-- `https://<your-domain>/delete-account/` shows the deletion page.
+- `https://flexa-api.onrender.com/api/ping` shows `{"ok":true}` (your name may differ).
+- `https://flexa-api.onrender.com/delete-account/` shows the deletion page.
 
-Then tell the app where the server is: set `EXPO_PUBLIC_SYNC_URL=https://<your-domain>` for the
-EAS build profile (see app/README.md) and build a new APK.
+### 6. Stop it sleeping (optional, as JaliMind does)
+
+A free [UptimeRobot](https://uptimerobot.com) HTTP monitor on `https://<your service>.onrender.com/api/ping`
+every 10 minutes keeps it awake. One service awake all month uses about 744 of the 750 free hours,
+so only do this for one free Render service. Without it, the app waits up to 90 seconds for a wake-up.
+
+### 7. Housekeeping
+
+Cron jobs aren't free on Render. Every few weeks, run `python manage.py purge_unconfirmed` from
+the service's **Shell** tab or locally with `DATABASE_URL` set to the Neon string.
+
+Then set `EXPO_PUBLIC_SYNC_URL=https://<your service>.onrender.com` for the app build (app/README.md).
 
 Before opening sync to other people, get the short legal check noted in F-tech-research §10
-(Kenya Data Protection Act, cross-border transfer: Railway hosts outside Kenya).
+(Kenya Data Protection Act, cross-border transfer: Render and Neon host outside Kenya).
+
+Railway also works: the settings read `DATABASE_URL` and `RAILWAY_PUBLIC_DOMAIN` too.
 
 ### Tests on Postgres
 

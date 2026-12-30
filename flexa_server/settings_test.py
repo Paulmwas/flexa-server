@@ -13,6 +13,7 @@ else:
     os.environ.pop("DATABASE_URL", None)
 os.environ.pop("RAILWAY_PUBLIC_DOMAIN", None)
 os.environ.pop("RAILWAY_ENVIRONMENT", None)
+os.environ.pop("RENDER_EXTERNAL_HOSTNAME", None)
 os.environ.pop("EMAIL_HOST", None)
 os.environ.pop("RESEND_API_KEY", None)
 

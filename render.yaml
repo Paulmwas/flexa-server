@@ -1,0 +1,21 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free plan, database on Neon.
+# Render asks for the values marked sync: false when the service is first created.
+services:
+  - type: web
+    name: flexa-api
+    runtime: python
+    plan: free
+    # Free plan has no pre-deploy step, so build.sh runs the migrations.
+    buildCommand: ./build.sh
+    startCommand: gunicorn flexa_server.wsgi --workers 2
+    healthCheckPath: /api/ping
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: DJANGO_FROM_EMAIL
+        sync: false
