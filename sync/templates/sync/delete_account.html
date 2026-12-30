@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your Flexa account</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #121110; color: #F5F1EA; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 34rem; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-size: 32px; line-height: 1.1; margin: 0 0 16px; }
+    p { margin: 0 0 16px; color: #B3ACA3; }
+    label { display: block; margin: 24px 0 8px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid #7D766F; background: #1C1A18; color: #F5F1EA; font: inherit; }
+    input:focus-visible, button:focus-visible { outline: 3px solid #FFC857; outline-offset: 2px; }
+    button { margin-top: 16px; width: 100%; min-height: 56px; border: 0; border-radius: 999px; background: #FF6B6B; color: #121110; font: inherit; font-weight: 600; cursor: pointer; }
+    .error { color: #FFC857; }
+    .horizon { height: 2px; background: #3A3632; margin: 32px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Delete your Flexa account</h1>
+  {% if step == "email" %}
+    <p>This deletes your account and everything backed up from the app: workouts, settings and goals. Health answers were never sent here.</p>
+    <p>Data on your phone stays until you delete it in the app: Settings, Delete my data.</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="step" value="email">
+      <label for="email">Your sign-in email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Email me a code</button>
+    </form>
+  {% elif step == "code" %}
+    <p>If {{ email }} has a Flexa account, we've emailed it a 6-digit code. It works for 15 minutes.</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="step" value="code">
+      <label for="code">Code</label>
+      <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Delete my account now</button>
+    </form>
+    <div class="horizon"></div>
+    <p><a href="" style="color:#F5F1EA">Start again</a></p>
+  {% else %}
+    <p role="status">Your account and all backed-up data are deleted. This can't be undone.</p>
+  {% endif %}
+</main>
+</body>
+</html>

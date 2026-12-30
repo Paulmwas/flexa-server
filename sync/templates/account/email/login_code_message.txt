@@ -1,0 +1,8 @@
+{% autoescape off %}Your Flexa sign-in code:
+
+{{ code }}
+
+Type it into the app within 3 minutes to turn on backup.
+
+If you didn't ask for this, ignore this email. Nothing changes.
+{% endautoescape %}
