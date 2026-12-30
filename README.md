@@ -72,8 +72,8 @@ an API key. Without a verified domain Resend only delivers to your own address, 
 
 ### 3. Send the code
 
-Either connect a GitHub repo (**Settings → Source**, then set **Root Directory** to `/server`), or
-upload from this folder with the CLI (there is no git repo yet, so this is the quickest):
+Either connect this GitHub repo, `Paulmwas/flexa-server` (**Settings → Source**; no root
+directory needed, the repo is the server), so every push redeploys, or upload from this folder with the CLI:
 
 ```bash
 cd server
